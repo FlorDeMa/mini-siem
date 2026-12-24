@@ -74,11 +74,47 @@
 </defs>
   </svg>
   <header>
-    <span class="name">Mini-SIEM</span>
+    <h1>Mini-SIEM</h1>
     <span id="date"></span>
   </header>
-  <main id="detail"></main>
-  <nav id="list" aria-label="Avisos"></nav>
+  <form class="filters" id="filters" role="search">
+    <label class="search">Buscar <input type="search" name="text" placeholder="IP, cuenta o aviso" autocomplete="off"></label>
+    <label>Estado
+      <select name="status">
+        <option value="">Todos</option>
+        <option value="new">Por revisar</option>
+        <option value="open">En revisión</option>
+        <option value="closed">Cerrado</option>
+      </select>
+    </label>
+    <label>Gravedad
+      <select name="severity">
+        <option value="">Todas</option>
+        <option value="critical">Crítica</option>
+        <option value="high">Alta</option>
+        <option value="medium">Media</option>
+        <option value="low">Baja</option>
+      </select>
+    </label>
+  </form>
+  <main>
+    <section class="list" aria-label="Avisos">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Aviso</th>
+            <th scope="col" class="origin">Origen</th>
+            <th scope="col"><button type="button" data-sort="time">Hora</button></th>
+            <th scope="col"><button type="button" data-sort="severity">Gravedad</button></th>
+            <th scope="col" class="status">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="message" role="status"></p>
+    </section>
+    <section class="detail" id="detail" aria-label="Detalle del aviso" tabindex="-1"></section>
+  </main>
   <noscript>Activa JavaScript para ver el panel.</noscript>
 </body>
 </html>
