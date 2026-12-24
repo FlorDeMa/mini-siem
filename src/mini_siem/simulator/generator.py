@@ -42,44 +42,45 @@ def _firewall(time: datetime, ip: str, port: int) -> str:
 def generate(start: datetime, seed: int = 7) -> dict[str, list[str]]:
     """Devuelve las líneas de cada archivo, con actividad normal y ataques.
 
-    La actividad normal ocupa una hora desde `start`, que debe estar en horario laboral.
+    Simula un día completo a partir de `start`, que debe ser medianoche.
     """
     rng = random.Random(seed)
     ssh: list[tuple[datetime, str]] = []
     web: list[tuple[datetime, str]] = []
     firewall: list[tuple[datetime, str]] = []
 
-    for _ in range(40):
-        time = start + timedelta(seconds=rng.randrange(3600))
+    for _ in range(60):
+        time = start + timedelta(seconds=rng.randrange(8 * 3600, 19 * 3600))
         ssh.append((time, _ssh(time, "Accepted", rng.choice(_USERS), f"192.0.2.{rng.randint(10, 40)}")))
-    for _ in range(150):
-        time = start + timedelta(seconds=rng.randrange(3600))
+    for _ in range(600):
+        # Más visitas a media tarde y pocas de madrugada.
+        time = start + timedelta(seconds=int(rng.triangular(0, 86399, 15 * 3600)))
         web.append((time, _web(time, f"192.0.2.{rng.randint(10, 40)}", rng.choice(_PATHS), 200)))
-    for _ in range(30):
-        time = start + timedelta(seconds=rng.randrange(3600))
+    for _ in range(60):
+        time = start + timedelta(seconds=rng.randrange(86400))
         ip = f"192.0.2.{rng.randint(10, 40)}"
         firewall.append((time, _firewall(time, ip, rng.choice((22, 80, 443, 3389)))))
 
     # Ataque 1: muchos intentos contra una cuenta, y al final entra.
     for attempt in range(12):
-        time = start + timedelta(minutes=10, seconds=attempt * 5)
+        time = start + timedelta(hours=14, minutes=10, seconds=attempt * 5)
         ssh.append((time, _ssh(time, "Failed", "root", BRUTE_FORCE_IP)))
-    time = start + timedelta(minutes=11, seconds=10)
+    time = start + timedelta(hours=14, minutes=11, seconds=10)
     ssh.append((time, _ssh(time, "Accepted", "root", BRUTE_FORCE_IP)))
 
     # Ataque 2: pocos intentos contra muchas cuentas.
     for index in range(8):
-        time = start + timedelta(minutes=25, seconds=index * 10)
+        time = start + timedelta(hours=9, minutes=25, seconds=index * 10)
         ssh.append((time, _ssh(time, "Failed", f"empleado{index}", SPRAYING_IP)))
 
     # Ataque 3: inyección SQL.
     for index, payload in enumerate(_SQLI):
-        time = start + timedelta(minutes=40, seconds=index * 4)
+        time = start + timedelta(hours=18, minutes=40, seconds=index * 4)
         web.append((time, _web(time, SQLI_IP, f"/producto?id={quote(payload)}", 500)))
 
     # Ataque 4: escaneo de puertos.
     for index, port in enumerate(_SCANNED_PORTS):
-        time = start + timedelta(minutes=5, seconds=index)
+        time = start + timedelta(hours=2, minutes=40, seconds=index)
         firewall.append((time, _firewall(time, SCAN_IP, port)))
 
     # Ataque 5: acceso de madrugada con una cuenta válida.

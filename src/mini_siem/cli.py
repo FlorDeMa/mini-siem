@@ -72,9 +72,9 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     try:
         if args.command == "demo":
-            # Ayer a las 10:00: horario laboral y nunca en el futuro.
+            # El día de ayer completo, para no simular fechas futuras.
             yesterday = datetime.now().astimezone() - timedelta(days=1)
-            start = yesterday.replace(hour=10, minute=0, second=0, microsecond=0)
+            start = yesterday.replace(hour=0, minute=0, second=0, microsecond=0)
             _print_report(write_logs(args.dir, start), (7, 20), start.tzinfo)
         else:
             _print_report(args.archivos, args.horario, args.utc)
