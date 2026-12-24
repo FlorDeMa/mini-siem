@@ -12,14 +12,14 @@
 
 ```powershell
 git switch develop
-git switch -c feature/escaneo-de-puertos
+git switch -c feature/nueva-regla
 # ...editar y probar...
 git status
 git diff
-git add src/mini_siem/detection/port_scan.py tests/test_detection.py
-git commit -m "feat(detection): detectar escaneo de puertos"
+git add src/mini_siem/detection/nueva_regla.py tests/test_detection.py
+git commit -m "feat(detection): detectar un ataque nuevo"
 git switch develop
-git merge --no-ff feature/escaneo-de-puertos
+git merge --no-ff feature/nueva-regla
 ```
 
 `--no-ff` conserva en el historial qué commits formaron cada tarea.
