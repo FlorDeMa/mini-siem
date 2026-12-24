@@ -40,4 +40,5 @@ def parse_line(line: str) -> Event | None:
         source_ip=source_ip,
         path=match["path"],
         status=int(match["status"]),
+        raw=line,
     )

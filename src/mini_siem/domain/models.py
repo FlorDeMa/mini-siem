@@ -30,6 +30,7 @@ class Event:
     path: str | None = None
     status: int | None = None
     port: int | None = None
+    raw: str = ""  # línea original, sirve de prueba
 
 
 @dataclass(frozen=True)

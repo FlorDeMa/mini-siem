@@ -21,6 +21,10 @@ class SshParserTest(unittest.TestCase):
         self.assertEqual(event.type, EventType.LOGIN_SUCCESS)
         self.assertEqual(event.source_ip, "2001:db8::1")
 
+    def test_original_line_is_kept(self):
+        line = SSH + "Failed password for ana from 192.0.2.1 port 1 ssh2"
+        self.assertEqual(parse_line(line).raw, line)
+
     def test_username_cannot_spoof_the_ip(self):
         event = parse_line(
             SSH + "Failed password for invalid user x from 192.0.2.1 port 1 ssh2"

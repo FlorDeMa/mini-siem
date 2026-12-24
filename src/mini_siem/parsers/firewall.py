@@ -37,4 +37,5 @@ def parse_line(line: str) -> Event | None:
         type=EventType.CONNECTION_BLOCKED,
         source_ip=source_ip,
         port=int(port[1]),
+        raw=line,
     )
