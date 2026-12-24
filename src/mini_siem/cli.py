@@ -2,7 +2,7 @@
 
 import argparse
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from mini_siem.detection.brute_force import BruteForceRule
@@ -43,7 +43,9 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     try:
         if args.command == "demo":
-            start = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+            # Una hora completa ya pasada, para no simular fechas futuras.
+            now = datetime.now(timezone.utc).replace(microsecond=0)
+            start = now - timedelta(hours=1)
             paths = write_logs(args.dir, start)
         else:
             paths = args.archivos
