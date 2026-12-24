@@ -1,0 +1,28 @@
+# Secretos: nunca deben subirse
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets/
+
+# Registros: los reales contienen IP y usuarios
+*.log
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.coverage
+
+# Editor y sistema
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store
