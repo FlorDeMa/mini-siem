@@ -4,7 +4,7 @@ Herramienta educativa que analiza registros, detecta ataques y genera alertas
 clasificadas con [MITRE ATT&CK](https://attack.mitre.org/). Usa solo la biblioteca
 estándar de Python, sin dependencias externas.
 
-![Panel web con los avisos de un día simulado](docs/panel.jpg)
+![Panel web: cada ataque tiene su dibujo, su explicación y su registro](docs/panel.jpg)
 
 ## Qué detecta
 

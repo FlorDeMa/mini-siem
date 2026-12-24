@@ -33,6 +33,8 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
   antes de mostrar texto en la terminal.
 - **Panel estático:** Python genera HTML, CSS, JavaScript y un JSON. Al publicarlo no hay
   servidor propio, base de datos ni contraseñas que atacar.
+- **Un dibujo por ataque:** cualquiera entiende qué pasó de un vistazo, y quien sabe del
+  tema abre el registro. Los dibujos son SVG dentro de la página, sin imágenes externas.
 - **La prueba es el registro:** cada caso muestra sus líneas originales, para poder
   comprobar la alerta sin fiarse solo del resumen.
 - **Protección contra XSS:** un atacante puede escribir HTML en el nombre de usuario. El
@@ -44,4 +46,6 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
 
 1. Crea una clase en `detection/` con `process(self, event) -> Alert | None`.
 2. Añádela a la lista de reglas de `cli.py`.
-3. Prueba un caso que deba alertar y otro que no.
+3. Añade su texto en `panel/report.py` y su dibujo en `panel/assets/index.html`, con el
+   nombre de la regla como `id`.
+4. Prueba un caso que deba alertar y otro que no.
