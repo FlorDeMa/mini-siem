@@ -35,7 +35,9 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
   servidor propio, base de datos ni contraseñas que atacar.
 - **Trabajo en el navegador:** el estado y las tareas de cada aviso se guardan en
   `localStorage`. No salen del equipo ni se comparten con otras personas.
-- **Un dibujo por ataque:** ayuda a distinguir los avisos de un vistazo. Los dibujos son SVG dentro de la página, sin imágenes externas.
+- **Menú por estado:** separa lo pendiente de lo ya resuelto, que es el orden en que se
+  trabaja una cola de avisos. La lista y el detalle comparten pantalla para no perder el
+  contexto al pasar de un aviso a otro.
 - **La prueba es el registro:** cada caso muestra sus líneas originales, para poder
   comprobar la alerta sin fiarse solo del resumen.
 - **Protección contra XSS:** un atacante puede escribir HTML en el nombre de usuario. El
@@ -47,6 +49,5 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
 
 1. Crea una clase en `detection/` con `process(self, event) -> Alert | None`.
 2. Añádela a la lista de reglas de `cli.py`.
-3. Añade su texto en `panel/report.py` y su dibujo en `panel/assets/index.html`, con el
-   nombre de la regla como `id`.
+3. Añade su texto en `panel/report.py`.
 4. Prueba un caso que deba alertar y otro que no.
