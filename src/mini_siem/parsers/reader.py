@@ -4,10 +4,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from mini_siem.domain.models import Event
-from mini_siem.parsers import ssh, web
+from mini_siem.parsers import firewall, ssh, web
 
 MAX_LINE_LENGTH = 8192
-_PARSERS = (ssh.parse_line, web.parse_line)
+_PARSERS = (ssh.parse_line, web.parse_line, firewall.parse_line)
 
 
 @dataclass
