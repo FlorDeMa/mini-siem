@@ -33,6 +33,8 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
   antes de mostrar texto en la terminal.
 - **Panel estático:** Python genera HTML, CSS, JavaScript y un JSON. Al publicarlo no hay
   servidor propio, base de datos ni contraseñas que atacar.
+- **La prueba es el registro:** cada caso muestra sus líneas originales, para poder
+  comprobar la alerta sin fiarse solo del resumen.
 - **Protección contra XSS:** un atacante puede escribir HTML en el nombre de usuario. El
   panel lo inserta siempre como texto, y una Content Security Policy solo permite los
   archivos del propio sitio.
