@@ -6,17 +6,27 @@
 const SEVERITY = { critical: "Crítica", high: "Alta", medium: "Media", low: "Baja" };
 const SEVERITY_ORDER = Object.keys(SEVERITY);
 const STATUS = { new: "Por revisar", open: "En revisión", closed: "Cerrado" };
+const HEADINGS = { "": "Todos los avisos", new: "Por revisar", open: "En revisión", closed: "Cerrados" };
+
+// Botones de cada estado: el primero es el paso siguiente.
+const ACTIONS = {
+  new: [["Empezar a revisar", "open"], ["Cerrar aviso", "closed"]],
+  open: [["Cerrar aviso", "closed"], ["Dejar para después", "new"]],
+  closed: [["Volver a abrir", "new"]],
+};
 
 const rows = document.getElementById("rows");
 const detail = document.getElementById("detail");
 const message = document.getElementById("message");
-const filters = document.getElementById("filters");
+const search = document.getElementById("search");
+const viewButtons = [...document.querySelectorAll("[data-view]")];
 const sortButtons = [...document.querySelectorAll("[data-sort]")];
 const narrow = matchMedia("(max-width: 64rem)");
 
 let cases = [];
 let oneDay = true;
 let selected = null;
+let view = "";
 let sort = { by: "severity", ascending: false };
 
 function el(tag, attributes = {}, ...children) {
@@ -24,17 +34,6 @@ function el(tag, attributes = {}, ...children) {
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   node.append(...children);
   return node;
-}
-
-function drawing(rule) {
-  const ns = "http://www.w3.org/2000/svg";
-  const root = document.createElementNS(ns, "svg");
-  root.setAttribute("viewBox", "0 0 400 400");
-  root.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(ns, "use");
-  use.setAttribute("href", `#${rule}`);
-  root.append(use);
-  return root;
 }
 
 // La hora ya es la del servidor: se lee y se escribe en UTC para que no cambie.
@@ -76,14 +75,11 @@ const progress = {
 };
 
 function visibleCases() {
-  const { text, status, severity } = Object.fromEntries(new FormData(filters));
-  const query = text.trim().toLowerCase();
-  const direction = sort.ascending ? 1 : -1;
+  const query = search.elements.text.value.trim().toLowerCase();
   return cases
-    .filter((item) => (!status || item.status === status)
-      && (!severity || item.severity === severity)
-      && (!query || item.searchable.includes(query)))
+    .filter((item) => (!view || item.status === view) && (!query || item.searchable.includes(query)))
     .sort((a, b) => {
+      const direction = sort.ascending ? 1 : -1;
       const byTime = a.time.localeCompare(b.time);
       const bySeverity = SEVERITY_ORDER.indexOf(b.severity) - SEVERITY_ORDER.indexOf(a.severity);
       return direction * (sort.by === "time" ? byTime : bySeverity) || byTime;
@@ -94,33 +90,48 @@ function severityLabel(severity) {
   return el("span", { class: `severity ${severity}` }, SEVERITY[severity]);
 }
 
-function renderRows() {
+function showDetail() {
+  detail.focus({ preventScroll: true });
+  detail.scrollIntoView();
+}
+
+function render() {
   const visible = visibleCases();
   rows.replaceChildren(...visible.map((item) => {
-    const button = el("button", { type: "button", class: "name", "aria-pressed": String(item === selected) },
-      drawing(item.rule), el("span", {}, item.title));
-    const row = el("tr", { class: `${item === selected ? "selected" : ""} ${item.status}` },
-      el("td", {}, button),
-      el("td", { class: "origin" }, item.ip),
-      el("td", {}, formatTime(item.time)),
+    const button = el("button", { type: "button", "aria-pressed": String(item === selected) }, item.title);
+    const row = el("tr", { class: item === selected ? "selected" : "" },
       el("td", {}, severityLabel(item.severity)),
-      el("td", { class: "status" }, STATUS[item.status]));
+      el("td", { class: "name" }, button),
+      el("td", { class: "origin" }, item.ip),
+      el("td", { class: "time" }, formatTime(item.time)));
     row.addEventListener("click", () => {
       select(item);
-      rows.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
-      if (narrow.matches) {
-        detail.focus({ preventScroll: true });
-        detail.scrollIntoView();
-      }
+      if (narrow.matches) showDetail();
+      else rows.querySelector("[aria-pressed='true']")?.focus({ preventScroll: true });
     });
     return row;
   }));
-  message.textContent = visible.length ? "" : "Ningún aviso coincide con los filtros.";
+  detail.hidden = !visible.length;
+  message.textContent = visible.length ? ""
+    : search.elements.text.value.trim() ? "Ningún aviso coincide con la búsqueda." : "No hay avisos aquí.";
+  document.getElementById("heading").textContent = HEADINGS[view];
+  for (const button of viewButtons) {
+    const { view: status } = button.dataset;
+    button.setAttribute("aria-pressed", String(status === view));
+    button.querySelector("span").textContent = cases.filter((item) => !status || item.status === status).length;
+  }
   for (const button of sortButtons) {
     const header = button.closest("th");
     if (button.dataset.sort === sort.by) header.setAttribute("aria-sort", sort.ascending ? "ascending" : "descending");
     else header.removeAttribute("aria-sort");
   }
+}
+
+// Si el aviso abierto ya no está en la lista, se abre el primero que sí está.
+function refresh() {
+  const visible = visibleCases();
+  if (visible.length && !visible.includes(selected)) select(visible[0]);
+  else render();
 }
 
 function stepView(step) {
@@ -144,15 +155,19 @@ function taskView(item, task, index) {
   return el("label", { class: "task" }, box, el("span", {}, task));
 }
 
-function statusView(item) {
-  const choice = el("select", {}, ...Object.entries(STATUS).map(([value, label]) => el("option", { value }, label)));
-  choice.value = item.status;
-  choice.addEventListener("change", () => {
-    item.status = choice.value;
-    progress.save(item);
-    renderRows();
-  });
-  return el("label", { class: "state" }, "Estado", choice);
+function actionsView(item) {
+  const group = el("div", { class: "actions" });
+  for (const [label, status] of ACTIONS[item.status]) {
+    const button = el("button", { type: "button" }, label);
+    button.addEventListener("click", () => {
+      item.status = status;
+      progress.save(item);
+      select(item);
+      detail.querySelector(".actions button").focus();
+    });
+    group.append(button);
+  }
+  return group;
 }
 
 function logView(item) {
@@ -166,14 +181,14 @@ function logView(item) {
 
 function select(item) {
   selected = item;
-  renderRows();
+  render();
   detail.scrollTop = 0;
   detail.replaceChildren(
-    el("div", { class: "title" }, drawing(item.rule),
-      el("div", {}, el("h2", {}, item.title),
-        el("div", { class: "meta" }, severityLabel(item.severity), el("span", {}, item.ip), el("span", {}, formatTime(item.time))))),
+    el("h2", {}, item.title),
     el("p", { class: "what" }, item.what),
-    statusView(item),
+    el("p", { class: "meta" }, severityLabel(item.severity), el("span", {}, item.ip),
+      el("span", {}, formatTime(item.time)), el("span", {}, STATUS[item.status])),
+    actionsView(item),
     el("h3", {}, "Qué pasó"),
     el("ol", { class: "steps" }, ...item.steps.map(stepView)),
     el("h3", {}, "Qué hacer"),
@@ -196,20 +211,26 @@ function start(report) {
   }
   for (const item of cases) {
     item.id = `${item.time} ${item.ip} ${item.rule}`;
-    item.searchable = `${item.title} ${item.ip} ${item.log.map(({ line }) => line).join(" ")}`.toLowerCase();
+    item.searchable = `${item.title} ${item.ip} ${SEVERITY[item.severity]} ${item.log.map(({ line }) => line).join(" ")}`.toLowerCase();
     progress.load(item);
   }
 
-  filters.addEventListener("input", renderRows);
-  filters.addEventListener("submit", (event) => event.preventDefault());
+  search.addEventListener("input", refresh);
+  search.addEventListener("submit", (event) => event.preventDefault());
+  for (const button of viewButtons) {
+    button.addEventListener("click", () => {
+      view = button.dataset.view;
+      refresh();
+    });
+  }
   for (const button of sortButtons) {
     button.addEventListener("click", () => {
       const by = button.dataset.sort;
       sort = { by, ascending: sort.by === by ? !sort.ascending : by === "time" };
-      renderRows();
+      render();
     });
   }
-  select(visibleCases()[0] ?? cases[0]);
+  select(visibleCases()[0]);
 }
 
 fetch("datos.json")
