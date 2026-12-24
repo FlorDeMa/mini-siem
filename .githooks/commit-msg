@@ -1,0 +1,13 @@
+#!/bin/sh
+# Exige Conventional Commits y un único autor.
+if grep -Eiq '^[[:space:]]*co-authored-by:' "$1"; then
+  echo "Bloqueado: este repositorio no admite coautores." >&2
+  exit 1
+fi
+subject=$(head -n 1 "$1")
+case "$subject" in "Merge "*) exit 0 ;; esac
+if ! printf '%s\n' "$subject" |
+   grep -Eq '^(feat|fix|docs|test|refactor|chore|ci|build)(\([a-z0-9-]+\))?!?: .{1,72}$'; then
+  echo "Bloqueado: usa el formato 'tipo(ámbito): descripción'. Ejemplo: feat(parser): leer logs SSH" >&2
+  exit 1
+fi

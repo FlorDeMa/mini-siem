@@ -1,4 +1,46 @@
 # Mini-SIEM
 
 Herramienta educativa que analiza registros, detecta ataques y genera alertas
-clasificadas con MITRE ATT&CK.
+clasificadas con [MITRE ATT&CK](https://attack.mitre.org/). Usa solo la biblioteca
+estándar de Python, sin dependencias externas.
+
+## Qué detecta
+
+| Ataque | Cómo | Técnica |
+|---|---|---|
+| Fuerza bruta | 5 fallos de una IP en 5 minutos | T1110.001 |
+| Password spraying | Esos fallos afectan a 4 cuentas o más | T1110.003 |
+| Acceso tras fuerza bruta | Acceso correcto después de 5 fallos o más | T1078 |
+| Inyección SQL | Patrones conocidos en la URL | T1190 |
+
+## Uso (PowerShell, Python 3.13)
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m mini_siem demo
+python -m mini_siem analizar data\ssh_simulado.log data\web_simulado.log
+python -m unittest discover -s tests -t .
+```
+
+La demo crea registros ficticios en `data/`. No envía tráfico a ningún sistema.
+
+## Limitaciones
+
+- Lee OpenSSH con fecha ISO 8601 y registros web Common/Combined.
+- La inyección SQL solo se busca en la URL: el cuerpo de las peticiones no aparece en
+  estos registros. Una alerta indica un intento, no que haya funcionado.
+- Un ataque lento o repartido entre muchas IP puede no superar el umbral.
+- Analiza archivos completos en memoria; todavía no vigila en tiempo real.
+
+## Próximos pasos
+
+- [ ] Escaneo de puertos y accesos a horas inusuales
+- [ ] Almacenamiento de alertas
+- [ ] Panel web
+- [ ] Informe en PDF
+
+## Documentación
+
+- [Arquitectura](docs/arquitectura.md)
+- [Flujo de trabajo con Git](docs/flujo-de-trabajo.md)
+- [Seguridad](SECURITY.md)
