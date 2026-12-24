@@ -4,6 +4,8 @@ Herramienta educativa que analiza registros, detecta ataques y genera alertas
 clasificadas con [MITRE ATT&CK](https://attack.mitre.org/). Usa solo la biblioteca
 estándar de Python, sin dependencias externas.
 
+**[Ver la demo](https://flordema.github.io/mini-siem/)**, con datos simulados.
+
 ![Panel web con el menú por estado, la lista de avisos y el detalle del más grave](docs/panel.jpg)
 
 ## Qué detecta
@@ -51,7 +53,7 @@ La demo crea registros ficticios en `data/`. No envía tráfico a ningún sistem
 - [x] Escaneo de puertos y accesos fuera de horario
 - [ ] Almacenamiento de alertas
 - [x] Panel web
-- [ ] Publicar la demo en la web
+- [x] Publicar la demo en la web
 - [ ] Informe en PDF
 
 ## Documentación
