@@ -13,8 +13,8 @@ class CliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(output):
             self.assertEqual(main(["demo", "--dir", directory]), 0)
         text = output.getvalue()
-        self.assertIn("Alertas: 6", text)
-        for technique in ("T1110.001", "T1110.003", "T1078", "T1190"):
+        self.assertIn("Alertas: 7", text)
+        for technique in ("T1110.001", "T1110.003", "T1078", "T1190", "T1046"):
             self.assertIn(technique, text)
 
     def test_missing_file(self):

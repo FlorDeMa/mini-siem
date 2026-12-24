@@ -7,6 +7,7 @@ from pathlib import Path
 
 from mini_siem.detection.brute_force import BruteForceRule
 from mini_siem.detection.engine import analyze
+from mini_siem.detection.port_scan import PortScanRule
 from mini_siem.detection.sql_injection import SqlInjectionRule
 from mini_siem.domain.models import Alert
 from mini_siem.parsers.reader import read_files
@@ -20,7 +21,8 @@ def _safe(text: str) -> str:
 
 def _print_report(paths: list[Path]) -> None:
     result = read_files(paths)
-    alerts: list[Alert] = analyze(result.events, [BruteForceRule(), SqlInjectionRule()])
+    rules = [BruteForceRule(), SqlInjectionRule(), PortScanRule()]
+    alerts: list[Alert] = analyze(result.events, rules)
     print(f"Eventos: {len(result.events)} | Líneas ignoradas: {result.ignored_lines} "
           f"| Alertas: {len(alerts)}\n")
     for alert in alerts:
