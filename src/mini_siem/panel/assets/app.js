@@ -157,13 +157,15 @@ function taskView(item, task, index) {
 
 function actionsView(item) {
   const group = el("div", { class: "actions" });
-  for (const [label, status] of ACTIONS[item.status]) {
-    const button = el("button", { type: "button" }, label);
+  for (const [index, [label, status]] of ACTIONS[item.status].entries()) {
+    const button = el("button", { type: "button", class: index ? "" : "next" }, label);
     button.addEventListener("click", () => {
       item.status = status;
       progress.save(item);
+      const { scrollTop } = detail;
       select(item);
-      detail.querySelector(".actions button").focus();
+      detail.scrollTop = scrollTop;
+      detail.querySelector(".actions button").focus({ preventScroll: true });
     });
     group.append(button);
   }
@@ -188,7 +190,6 @@ function select(item) {
     el("p", { class: "what" }, item.what),
     el("p", { class: "meta" }, severityLabel(item.severity), el("span", {}, item.ip),
       el("span", {}, formatTime(item.time)), el("span", {}, STATUS[item.status])),
-    actionsView(item),
     el("h3", {}, "Qué pasó"),
     el("ol", { class: "steps" }, ...item.steps.map(stepView)),
     el("h3", {}, "Qué hacer"),
@@ -196,6 +197,7 @@ function select(item) {
     el("h3", {}, "Registro"),
     logView(item),
     ...(item.truncated ? [el("p", {}, "El registro original tiene más líneas de este caso.")] : []),
+    actionsView(item),
   );
 }
 

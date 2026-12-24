@@ -53,8 +53,10 @@ class PanelTest(unittest.TestCase):
             write_site(self.report, Path(directory))
             names = {path.name for path in Path(directory).iterdir()}
             page = (Path(directory) / "index.html").read_text(encoding="utf-8")
+            styles = (Path(directory) / "styles.css").read_text(encoding="utf-8")
             data = json.loads((Path(directory) / "datos.json").read_text(encoding="utf-8"))
         self.assertLessEqual({"index.html", "styles.css", "app.js", "datos.json"}, names)
+        self.assertLessEqual({"instrument-sans.woff2", "instrument-sans-licencia.txt"}, names)
         self.assertEqual(data, self.report)
         self.assertIn("Content-Security-Policy", page)
-        self.assertNotIn("https://", page)
+        self.assertNotIn("https://", page + styles)

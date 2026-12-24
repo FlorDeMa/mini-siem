@@ -43,6 +43,9 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
 - **Protección contra XSS:** un atacante puede escribir HTML en el nombre de usuario. El
   panel lo inserta siempre como texto, y una Content Security Policy solo permite los
   archivos del propio sitio.
+- **Letra propia:** Instrument Sans está dentro del proyecto, con su licencia abierta (SIL
+  OFL 1.1). Cargarla desde Google obligaría a relajar la CSP y le daría la IP de cada
+  visitante.
 - **Sin dependencias:** reduce el riesgo en la cadena de suministro.
 
 ## Añadir una regla
