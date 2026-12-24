@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Mini-SIEM: detecta ataques en los registros de un servidor.">
+  <title>Mini-SIEM</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Mini-SIEM</h1>
+    <form id="search" role="search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+      <input type="search" name="text" aria-label="Buscar" placeholder="Buscar una IP, cuenta o aviso" autocomplete="off">
+    </form>
+    <span id="date"></span>
+  </header>
+  <main>
+    <nav aria-label="Avisos por estado">
+      <button type="button" data-view="" aria-pressed="true">Todos <span></span></button>
+      <button type="button" data-view="new" aria-pressed="false">Por revisar <span></span></button>
+      <button type="button" data-view="open" aria-pressed="false">En revisión <span></span></button>
+      <button type="button" data-view="closed" aria-pressed="false">Cerrados <span></span></button>
+    </nav>
+    <section class="list" aria-labelledby="heading">
+      <h2 id="heading">Todos los avisos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><button type="button" data-sort="severity">Gravedad</button></th>
+            <th scope="col">Aviso</th>
+            <th scope="col" class="origin">Origen</th>
+            <th scope="col"><button type="button" data-sort="time">Hora</button></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="message" role="status"></p>
+    </section>
+    <section class="detail" id="detail" aria-label="Detalle del aviso" tabindex="-1" hidden></section>
+  </main>
+  <noscript>Activa JavaScript para ver el panel.</noscript>
+</body>
+</html>

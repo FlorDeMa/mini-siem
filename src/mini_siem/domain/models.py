@@ -9,6 +9,7 @@ class EventType(Enum):
     LOGIN_FAILED = "login_failed"
     LOGIN_SUCCESS = "login_success"
     WEB_REQUEST = "web_request"
+    CONNECTION_BLOCKED = "connection_blocked"
 
 
 class Severity(Enum):
@@ -28,6 +29,8 @@ class Event:
     user: str | None = None
     path: str | None = None
     status: int | None = None
+    port: int | None = None
+    raw: str = ""  # línea original, sirve de prueba
 
 
 @dataclass(frozen=True)

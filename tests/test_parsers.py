@@ -21,6 +21,10 @@ class SshParserTest(unittest.TestCase):
         self.assertEqual(event.type, EventType.LOGIN_SUCCESS)
         self.assertEqual(event.source_ip, "2001:db8::1")
 
+    def test_original_line_is_kept(self):
+        line = SSH + "Failed password for ana from 192.0.2.1 port 1 ssh2"
+        self.assertEqual(parse_line(line).raw, line)
+
     def test_username_cannot_spoof_the_ip(self):
         event = parse_line(
             SSH + "Failed password for invalid user x from 192.0.2.1 port 1 ssh2"
@@ -36,6 +40,22 @@ class WebParserTest(unittest.TestCase):
         )
         self.assertEqual((event.path, event.status), ("/a?id=1", 200))
         self.assertEqual(event.timestamp.month, 12)
+
+
+FIREWALL = "2026-12-20T10:00:00+00:00 srv kernel: [UFW BLOCK] IN=eth0 OUT= "
+
+
+class FirewallParserTest(unittest.TestCase):
+    def test_blocked_connection(self):
+        for prefix in (FIREWALL, FIREWALL.replace("kernel: ", "kernel: [ 123.456] ")):
+            event = parse_line(prefix + "SRC=203.0.113.9 DST=192.0.2.1 PROTO=TCP SPT=4 DPT=22")
+            self.assertEqual(event.type, EventType.CONNECTION_BLOCKED)
+            self.assertEqual((event.source_ip, event.port), ("203.0.113.9", 22))
+
+    def test_traffic_without_a_valid_port_is_ignored(self):
+        for fields in ("PROTO=ICMP TYPE=8", "PROTO=ICMP [PROTO=UDP DPT=53]", "PROTO=TCP DPT=70000"):
+            with self.subTest(fields=fields):
+                self.assertIsNone(parse_line(FIREWALL + "SRC=203.0.113.9 DST=192.0.2.1 " + fields))
 
 
 class InvalidInputTest(unittest.TestCase):

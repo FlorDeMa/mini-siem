@@ -11,6 +11,9 @@ secrets/
 *.log
 data/
 
+# Panel generado
+/site/
+
 # Python
 __pycache__/
 *.py[cod]

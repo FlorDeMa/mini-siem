@@ -4,6 +4,8 @@ from urllib.parse import quote
 
 from mini_siem.detection.brute_force import BruteForceRule
 from mini_siem.detection.engine import analyze
+from mini_siem.detection.off_hours import OffHoursRule
+from mini_siem.detection.port_scan import PortScanRule
 from mini_siem.detection.sql_injection import SqlInjectionRule
 from mini_siem.domain.models import Event, EventType
 
@@ -46,6 +48,60 @@ class BruteForceTest(unittest.TestCase):
     def test_second_burst_alerts_again(self):
         events = [login(i) for i in range(6)] + [login(1000 + i) for i in range(6)]
         self.assertEqual(names(events), ["fuerza_bruta", "fuerza_bruta"])
+
+
+class OffHoursTest(unittest.TestCase):
+    def count(self, *hours, rule=None, ok=True):
+        # START son las 09:00 UTC.
+        events = [login((hour - 9) * 3600, ok=ok) for hour in hours]
+        return len(analyze(events, [rule or OffHoursRule(7, 20, timezone.utc)]))
+
+    def test_schedule_limits(self):
+        self.assertEqual([self.count(hour) for hour in (6, 7, 19, 20)], [1, 0, 0, 1])
+
+    def test_time_is_converted_to_the_local_zone(self):
+        lima = timezone(timedelta(hours=-5))
+        # Las 09:00 UTC son las 04:00 en Lima, y las 23:00 UTC son las 18:00.
+        self.assertEqual(self.count(9, rule=OffHoursRule(7, 20, lima)), 1)
+        self.assertEqual(self.count(23, rule=OffHoursRule(7, 20, lima)), 0)
+
+    def test_night_shift(self):
+        counts = [self.count(h, rule=OffHoursRule(22, 6, timezone.utc)) for h in (23, 3, 12)]
+        self.assertEqual(counts, [0, 0, 1])
+
+    def test_failed_logins_are_left_to_the_brute_force_rule(self):
+        self.assertEqual(self.count(3, ok=False), 0)
+
+    def test_one_alert_per_day(self):
+        self.assertEqual(self.count(1, 2, 3), 1)
+        self.assertEqual(self.count(3, 27), 2)
+
+
+class PortScanTest(unittest.TestCase):
+    def count(self, attempts):
+        events = [
+            Event(START + timedelta(seconds=second), EventType.CONNECTION_BLOCKED, ip, port=port)
+            for second, port, ip in attempts
+        ]
+        return len(analyze(events, [PortScanRule()]))
+
+    def test_scan_alerts_once(self):
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(50)]), 1)
+
+    def test_threshold(self):
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(9)]), 0)
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(10)]), 1)
+
+    def test_same_port_many_times_is_not_a_scan(self):
+        self.assertEqual(self.count([(i, 443, IP) for i in range(50)]), 0)
+
+    def test_slow_or_distributed_attempts_do_not_alert(self):
+        self.assertEqual(self.count([(i * 30, i + 1, IP) for i in range(50)]), 0)
+        self.assertEqual(self.count([(i, i + 1, f"192.0.2.{i}") for i in range(50)]), 0)
+
+    def test_second_scan_alerts_again(self):
+        attempts = [(i, i + 1, IP) for i in range(12)] + [(500 + i, i + 1, IP) for i in range(12)]
+        self.assertEqual(self.count(attempts), 2)
 
 
 class SqlInjectionTest(unittest.TestCase):
