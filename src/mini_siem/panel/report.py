@@ -15,39 +15,39 @@ _LOGIN = {EventType.LOGIN_FAILED, EventType.LOGIN_SUCCESS}
 _RULES = {
     "acceso_tras_fuerza_bruta": (
         "Entraron en la cuenta {user}",
-        "Desde {ip} fallaron la contraseña varias veces seguidas y al final entraron como {user}.",
+        "Fallaron la contraseña varias veces seguidas y al final entraron.",
         "Cierra la sesión, cambia la contraseña y revisa qué se hizo desde la cuenta.",
         _LOGIN,
     ),
     "fuerza_bruta": (
         "Intentaron entrar en la cuenta {user}",
-        "Desde {ip} fallaron la contraseña muchas veces en poco tiempo.",
+        "Fallaron la contraseña muchas veces en poco tiempo. No consta que entraran.",
         "Bloquea la IP y permite el acceso solo con clave SSH.",
         _LOGIN,
     ),
     "password_spraying": (
         "Probaron muchas cuentas",
-        "Desde {ip} intentaron entrar en varias cuentas distintas, una tras otra.",
+        "Intentaron entrar en varias cuentas distintas, una tras otra.",
         "Bloquea la IP y comprueba que ninguna de esas cuentas use una contraseña común.",
         _LOGIN,
     ),
     "inyeccion_sql": (
         "Intento de inyección SQL",
-        "Desde {ip} enviaron código SQL en la dirección de una página web. "
+        "Enviaron código SQL en la dirección de una página web. "
         "El registro no dice si funcionó.",
         "Revisa que esa página use consultas parametrizadas y busca errores en la base de datos.",
         {EventType.WEB_REQUEST},
     ),
     "escaneo_de_puertos": (
         "Escanearon los puertos",
-        "Desde {ip} probaron un puerto tras otro para ver cuáles respondían. "
+        "Probaron un puerto tras otro para ver cuáles respondían. "
         "El cortafuegos bloqueó estos intentos.",
         "Comprueba que solo estén abiertos los puertos necesarios y vigila esta IP.",
         {EventType.CONNECTION_BLOCKED},
     ),
     "acceso_fuera_de_horario": (
         "{user} entró fuera de horario",
-        "El acceso llegó desde {ip} cuando nadie suele trabajar.",
+        "El acceso fue correcto, pero llegó cuando nadie suele trabajar.",
         "Pregunta a la persona si fue ella. Si no, cierra la sesión y cambia la contraseña.",
         _LOGIN,
     ),
@@ -68,14 +68,15 @@ def _build_case(ip: str, alerts: list[Alert], events: list[Event], zone: tzinfo 
         and any(abs(event.timestamp - alert.timestamp) <= _CONTEXT for alert in alerts)
     ]
     user = next((e.user for e in evidence if e.timestamp == main.timestamp and e.user), "")
-    values = {"ip": ip, "user": _short(user, 60)}
     techniques = {alert.technique_id: alert.technique_name for alert in alerts}
     return {
         # Hora del servidor, sin zona: el panel la muestra igual en cualquier navegador.
         "time": main.timestamp.astimezone(zone).replace(tzinfo=None).isoformat(),
         "severity": main.severity.name.lower(),
-        "title": title.format(**values),
-        "what": what.format(**values),
+        "ip": ip,
+        "rule": main.rule,
+        "title": title.format(user=_short(user, 60)),
+        "what": what,
         "advice": advice,
         "techniques": [{"id": key, "name": name} for key, name in techniques.items()],
         "log": [

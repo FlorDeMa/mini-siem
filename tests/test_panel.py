@@ -5,8 +5,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from mini_siem.cli import _detect
-from mini_siem.panel.report import build_report
-from mini_siem.panel.site import write_site
+from mini_siem.panel.report import _RULES, build_report
+from mini_siem.panel.site import _ASSETS, write_site
 from mini_siem.simulator.generator import write_logs
 
 LIMA = timezone(timedelta(hours=-5))
@@ -38,6 +38,11 @@ class PanelTest(unittest.TestCase):
     def test_normal_users_are_not_included(self):
         logs = [entry["line"] for case in self.report["cases"] for entry in case["log"]]
         self.assertFalse([line for line in logs if "192.0.2." in line.replace("DST=192.0.2.1 ", "")])
+
+    def test_every_rule_has_a_drawing(self):
+        page = (_ASSETS / "index.html").read_text(encoding="utf-8")
+        for rule in _RULES:
+            self.assertIn(f'<symbol id="{rule}"', page)
 
     def test_no_events(self):
         with self.assertRaises(ValueError):

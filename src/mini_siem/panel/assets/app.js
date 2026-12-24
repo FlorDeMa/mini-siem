@@ -6,7 +6,6 @@
 const SEVERITY = { critical: "crítica", high: "alta", medium: "media", low: "baja" };
 const list = document.getElementById("list");
 const detail = document.getElementById("detail");
-const narrow = matchMedia("(max-width: 52rem)");
 
 function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -24,30 +23,56 @@ function formatDay(day) {
   return format(`${day}T00:00:00`, { dateStyle: "long" });
 }
 
-function showCase(item) {
+function drawing(rule) {
+  const ns = "http://www.w3.org/2000/svg";
+  const root = document.createElementNS(ns, "svg");
+  root.setAttribute("viewBox", "0 0 400 400");
+  root.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#${rule}`);
+  root.append(use);
+  return root;
+}
+
+function logView(item) {
   const log = el("pre");
   item.log.forEach(({ line, entered }, index) => {
     if (index) log.append("\n");
-    log.append(entered ? el("strong", {}, line) : line);
+    log.append(entered ? el("mark", {}, line) : line);
   });
 
-  const note = el("p", { class: "note" }, `Gravedad ${SEVERITY[item.severity]}. En MITRE ATT&CK: `);
+  const techniques = el("p", {}, "En MITRE ATT&CK: ");
   item.techniques.forEach(({ id, name }, index) => {
-    if (index) note.append(", ");
+    if (index) techniques.append(", ");
     const href = `https://attack.mitre.org/techniques/${id.replace(".", "/")}/`;
-    note.append(el("a", { href, rel: "noopener noreferrer" }, name));
+    techniques.append(el("a", { href, rel: "noopener noreferrer" }, name));
   });
-  note.append(".");
 
-  detail.replaceChildren(
-    el("h1", { tabindex: "-1" }, item.title),
-    el("p", {}, item.what),
-    el("p", {}, item.advice),
-    el("h2", {}, "En el registro"),
-    log,
-    ...(item.truncated ? [el("p", {}, "El registro original tiene más líneas de este caso.")] : []),
-    note,
-  );
+  const view = el("section", { class: "log", id: "log", "aria-label": "Registro" }, log);
+  if (item.truncated) view.append(el("p", {}, "El registro original tiene más líneas de este caso."));
+  view.append(techniques);
+  view.hidden = true;
+  return view;
+}
+
+function showCase(item, when) {
+  const log = logView(item);
+  const toggle = el("button", { type: "button", class: "toggle", "aria-controls": "log", "aria-expanded": "false" }, "Ver el registro");
+  toggle.addEventListener("click", () => {
+    log.hidden = !log.hidden;
+    toggle.setAttribute("aria-expanded", String(!log.hidden));
+    toggle.textContent = log.hidden ? "Ver el registro" : "Ocultar el registro";
+  });
+
+  detail.replaceChildren(el("article", { class: "case" },
+    drawing(item.rule),
+    el("div", { class: "text" },
+      el("span", {}, `Gravedad ${SEVERITY[item.severity]}, ${when} desde ${item.ip}`),
+      el("h1", { tabindex: "-1" }, item.title),
+      el("p", {}, item.what),
+      el("p", {}, item.advice),
+      toggle),
+    log));
 }
 
 function showMessage(title, text) {
@@ -64,30 +89,23 @@ function render(report) {
     return;
   }
 
-  const time = oneDay
-    ? { hour: "numeric", minute: "2-digit" }
-    : { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
   const buttons = report.cases.map((item) => {
-    const button = el("button", { type: "button" },
-      el("time", { datetime: item.time }, format(item.time, time)),
-      el("span", { class: item.severity }, item.title));
+    const button = el("button", { type: "button" }, drawing(item.rule), el("span", {}, item.title));
     button.addEventListener("click", () => {
       select(button, item);
-      // En el móvil el detalle queda debajo de la lista: se lleva hasta él.
-      if (narrow.matches) {
-        const heading = detail.querySelector("h1");
-        heading.focus({ preventScroll: true });
-        heading.scrollIntoView();
-      }
+      // El detalle está encima de la lista y puede haber quedado fuera de la pantalla.
+      detail.querySelector("h1").focus({ preventScroll: true });
+      if (detail.getBoundingClientRect().top < 0) detail.scrollIntoView();
     });
     return button;
   });
   function select(button, item) {
     buttons.forEach((other) => other.setAttribute("aria-current", String(other === button)));
-    showCase(item);
+    const hour = format(item.time, { hour: "numeric", minute: "2-digit" });
+    const day = oneDay ? "" : `el ${format(item.time, { day: "numeric", month: "long" })} `;
+    showCase(item, `${day}a las ${hour}`);
   }
   list.append(...buttons);
-  list.hidden = false;
   select(buttons[0], report.cases[0]);
 }
 
