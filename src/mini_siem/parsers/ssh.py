@@ -33,4 +33,5 @@ def parse_line(line: str) -> Event | None:
         type=EventType.LOGIN_FAILED if failed else EventType.LOGIN_SUCCESS,
         source_ip=source_ip,
         user=match["user"],
+        raw=line,
     )
