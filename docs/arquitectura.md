@@ -33,6 +33,9 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
   antes de mostrar texto en la terminal.
 - **Panel estático:** Python genera HTML, CSS, JavaScript y un JSON. Al publicarlo no hay
   servidor propio, base de datos ni contraseñas que atacar.
+- **Publicación automática:** al actualizar `main`, GitHub Actions ejecuta las pruebas,
+  crea la demo con datos simulados y la publica en GitHub Pages. Si una prueba falla, no se
+  publica. Solo ese paso tiene permiso para escribir en Pages.
 - **Trabajo en el navegador:** el estado y las tareas de cada aviso se guardan en
   `localStorage`. No salen del equipo ni se comparten con otras personas.
 - **Menú por estado:** separa lo pendiente de lo ya resuelto, que es el orden en que se
