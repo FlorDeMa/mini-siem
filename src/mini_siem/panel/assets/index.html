@@ -5,37 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Panel de un mini-SIEM que detecta ataques en registros de servidores.">
+  <meta name="description" content="Mini-SIEM: detecta ataques en los registros de un servidor.">
   <title>Mini-SIEM</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <p class="name">Mini-SIEM</p>
-    <p id="date"></p>
+  <header>
+    <span>Mini-SIEM</span>
+    <span id="date"></span>
   </header>
-  <main>
-    <section class="finding">
-      <h1 id="headline">Leyendo los registros</h1>
-      <p id="lead"></p>
-    </section>
-    <section id="day" hidden>
-      <h2>Actividad del servidor</h2>
-      <div class="screen" id="day-chart"></div>
-      <ul class="legend" id="legend"></ul>
-    </section>
-    <section id="cases-section" hidden>
-      <h2>Casos por revisar</h2>
-      <p class="hint">Cada punto es un evento. La línea vertical marca cuándo saltó la alerta.</p>
-      <div id="cases"></div>
-    </section>
-  </main>
-  <footer>
-    <p id="origin"></p>
-    <p>Las técnicas siguen la clasificación MITRE ATT&amp;CK.</p>
-  </footer>
+  <div class="layout">
+    <nav id="list" aria-label="Avisos" hidden></nav>
+    <main id="detail"></main>
+  </div>
   <noscript>Activa JavaScript para ver el panel.</noscript>
 </body>
 </html>

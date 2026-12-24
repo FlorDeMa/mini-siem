@@ -71,7 +71,7 @@ def _create_panel(args: argparse.Namespace) -> None:
     if simulated:
         paths, zone = _simulate(Path("data"))
     result, alerts = _detect(paths, args.horario, zone)
-    write_site(build_report(result.events, alerts, args.horario, zone, simulated), args.salida)
+    write_site(build_report(result.events, alerts, zone, simulated), args.salida)
     print(f"Panel creado en {args.salida}")
     if not simulated:
         print("Contiene datos de tus registros: no lo publiques en internet.")
