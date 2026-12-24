@@ -1,10 +1,10 @@
 # Arquitectura
 
 ```text
-archivo .log -> parsers -> Event -> detection -> Alert -> cli   (terminal)
-                                                    -> panel (web)
-                  ^
-simulator --------+  (crea archivos .log ficticios)
+archivo .log -> parsers -> Event -> detection -> Alert -+-> cli   (terminal)
+     ^                                                  +-> panel (web)
+     |
+simulator (crea archivos .log ficticios)
 ```
 
 | Carpeta | Responsabilidad |
