@@ -39,5 +39,5 @@ class OffHoursRule:
         return Alert(
             event.timestamp, "acceso_fuera_de_horario", Severity.MEDIUM, event.source_ip,
             "T1078", "Valid Accounts",
-            f"Acceso de '{event.user}' a las {local_time:%H:%M} (UTC{local_time:%z})",
+            f"Acceso de «{event.user}» a las {local_time:%H:%M} (UTC{local_time:%z})",
         )

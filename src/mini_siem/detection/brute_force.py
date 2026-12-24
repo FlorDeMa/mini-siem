@@ -42,7 +42,7 @@ class BruteForceRule:
             return Alert(
                 event.timestamp, "acceso_tras_fuerza_bruta", Severity.CRITICAL, ip,
                 "T1078", "Valid Accounts",
-                f"Acceso correcto como '{event.user}' tras {count} intentos fallidos",
+                f"Entraron como «{event.user}» tras {count} intentos fallidos",
             )
 
         failures.append((event.timestamp, event.user or ""))

@@ -4,6 +4,8 @@ Herramienta educativa que analiza registros, detecta ataques y genera alertas
 clasificadas con [MITRE ATT&CK](https://attack.mitre.org/). Usa solo la biblioteca
 estándar de Python, sin dependencias externas.
 
+![Panel web con la actividad de un día simulado](docs/panel.jpg)
+
 ## Qué detecta
 
 | Ataque | Cómo | Técnica |
@@ -19,13 +21,17 @@ estándar de Python, sin dependencias externas.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m mini_siem demo
+python -m mini_siem panel --servir   # abre http://127.0.0.1:8000
+python -m mini_siem demo             # las mismas alertas, en la terminal
 python -m mini_siem analizar data\ssh_simulado.log data\web_simulado.log data\cortafuegos_simulado.log
 python -m mini_siem analizar data\ssh_simulado.log --horario 8-18 --utc -5
 python -m unittest discover -s tests -t .
 ```
 
 `--utc` indica la zona horaria del horario laboral. Sin esa opción se usa la del equipo.
+
+`panel` crea un sitio estático en `site/`. Sin archivos usa datos simulados; con archivos
+tuyos, el resultado contiene datos reales y no debe publicarse.
 
 La demo crea registros ficticios en `data/`. No envía tráfico a ningún sistema.
 
@@ -44,7 +50,8 @@ La demo crea registros ficticios en `data/`. No envía tráfico a ningún sistem
 
 - [x] Escaneo de puertos y accesos fuera de horario
 - [ ] Almacenamiento de alertas
-- [ ] Panel web
+- [x] Panel web
+- [ ] Publicar la demo en la web
 - [ ] Informe en PDF
 
 ## Documentación

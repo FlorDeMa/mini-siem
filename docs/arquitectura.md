@@ -1,7 +1,8 @@
 # Arquitectura
 
 ```text
-archivo .log -> parsers -> Event -> detection -> Alert -> cli
+archivo .log -> parsers -> Event -> detection -> Alert -> cli   (terminal)
+                                                    -> panel (web)
                   ^
 simulator --------+  (crea archivos .log ficticios)
 ```
@@ -12,6 +13,7 @@ simulator --------+  (crea archivos .log ficticios)
 | `parsers/` | Traduce cada formato de registro a `Event`. |
 | `detection/` | Reglas que reciben un `Event` y pueden devolver un `Alert`. |
 | `simulator/` | Genera registros de prueba. |
+| `panel/` | Agrupa las alertas en casos y crea el sitio web estático. |
 | `cli.py` | Une las piezas y muestra el resultado. |
 
 Las reglas no saben de qué archivo viene un evento, y los lectores no saben qué es un
@@ -29,6 +31,11 @@ ataque. Así se añade una fuente o una regla sin tocar las demás.
 - **El registro no es de confianza:** el atacante controla el usuario y la URL. Se
   valida la IP, se limita la longitud de línea y se eliminan los caracteres de control
   antes de mostrar texto en la terminal.
+- **Panel estático:** Python genera HTML, CSS, JavaScript y un JSON. Al publicarlo no hay
+  servidor propio, base de datos ni contraseñas que atacar.
+- **Protección contra XSS:** un atacante puede escribir HTML en el nombre de usuario. El
+  panel lo inserta siempre como texto, y una Content Security Policy solo permite los
+  archivos del propio sitio.
 - **Sin dependencias:** reduce el riesgo en la cadena de suministro.
 
 ## Añadir una regla
