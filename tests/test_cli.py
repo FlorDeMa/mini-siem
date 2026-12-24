@@ -13,9 +13,15 @@ class CliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(output):
             self.assertEqual(main(["demo", "--dir", directory]), 0)
         text = output.getvalue()
-        self.assertIn("Alertas: 7", text)
+        self.assertIn("Alertas: 8", text)
         for technique in ("T1110.001", "T1110.003", "T1078", "T1190", "T1046"):
             self.assertIn(technique, text)
+
+    def test_invalid_options_are_rejected(self):
+        for option in (["--horario", "7"], ["--horario", "8-8"], ["--utc", "nan"], ["--utc", "99"]):
+            with self.subTest(option=option), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    main(["analizar", "x.log", *option])
 
     def test_missing_file(self):
         with contextlib.redirect_stderr(io.StringIO()):

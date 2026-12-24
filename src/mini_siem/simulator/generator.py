@@ -12,6 +12,7 @@ BRUTE_FORCE_IP = "203.0.113.50"
 SPRAYING_IP = "203.0.113.77"
 SQLI_IP = "198.51.100.23"
 SCAN_IP = "203.0.113.99"
+OFF_HOURS_IP = "198.51.100.88"
 _USERS = ("ana", "luis", "marta", "diego")
 _PATHS = ("/", "/productos", "/contacto", "/buscar?q=union+europea", "/login")
 _SQLI = ("1' OR '1'='1", "1 UNION SELECT usuario,clave FROM usuarios", "1; DROP TABLE pedidos")
@@ -39,7 +40,10 @@ def _firewall(time: datetime, ip: str, port: int) -> str:
 
 
 def generate(start: datetime, seed: int = 7) -> dict[str, list[str]]:
-    """Devuelve las líneas de cada archivo, con actividad normal y ataques."""
+    """Devuelve las líneas de cada archivo, con actividad normal y ataques.
+
+    La actividad normal ocupa una hora desde `start`, que debe estar en horario laboral.
+    """
     rng = random.Random(seed)
     ssh: list[tuple[datetime, str]] = []
     web: list[tuple[datetime, str]] = []
@@ -77,6 +81,10 @@ def generate(start: datetime, seed: int = 7) -> dict[str, list[str]]:
     for index, port in enumerate(_SCANNED_PORTS):
         time = start + timedelta(minutes=5, seconds=index)
         firewall.append((time, _firewall(time, SCAN_IP, port)))
+
+    # Ataque 5: acceso de madrugada con una cuenta válida.
+    time = start.replace(hour=3, minute=12)
+    ssh.append((time, _ssh(time, "Accepted", "marta", OFF_HOURS_IP)))
 
     sources = {"ssh": ssh, "web": web, "cortafuegos": firewall}
     return {
