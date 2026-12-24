@@ -11,9 +11,11 @@ from urllib.parse import quote
 BRUTE_FORCE_IP = "203.0.113.50"
 SPRAYING_IP = "203.0.113.77"
 SQLI_IP = "198.51.100.23"
+SCAN_IP = "203.0.113.99"
 _USERS = ("ana", "luis", "marta", "diego")
 _PATHS = ("/", "/productos", "/contacto", "/buscar?q=union+europea", "/login")
 _SQLI = ("1' OR '1'='1", "1 UNION SELECT usuario,clave FROM usuarios", "1; DROP TABLE pedidos")
+_SCANNED_PORTS = (21, 22, 23, 25, 53, 80, 110, 139, 143, 443, 445, 1433, 3306, 3389, 8080)
 _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
@@ -29,11 +31,19 @@ def _web(time: datetime, ip: str, path: str, status: int) -> str:
     return f'{ip} - - [{stamp}] "GET {path} HTTP/1.1" {status} 512 "-" "Mozilla/5.0"'
 
 
-def generate(start: datetime, seed: int = 7) -> tuple[list[str], list[str]]:
-    """Devuelve (líneas SSH, líneas web) con actividad normal y tres ataques."""
+def _firewall(time: datetime, ip: str, port: int) -> str:
+    return (
+        f"{time.isoformat()} servidor kernel: [UFW BLOCK] IN=eth0 OUT= SRC={ip} "
+        f"DST=192.0.2.1 LEN=44 PROTO=TCP SPT=50022 DPT={port} WINDOW=1024 SYN"
+    )
+
+
+def generate(start: datetime, seed: int = 7) -> dict[str, list[str]]:
+    """Devuelve las líneas de cada archivo, con actividad normal y ataques."""
     rng = random.Random(seed)
     ssh: list[tuple[datetime, str]] = []
     web: list[tuple[datetime, str]] = []
+    firewall: list[tuple[datetime, str]] = []
 
     for _ in range(40):
         time = start + timedelta(seconds=rng.randrange(3600))
@@ -41,6 +51,10 @@ def generate(start: datetime, seed: int = 7) -> tuple[list[str], list[str]]:
     for _ in range(150):
         time = start + timedelta(seconds=rng.randrange(3600))
         web.append((time, _web(time, f"192.0.2.{rng.randint(10, 40)}", rng.choice(_PATHS), 200)))
+    for _ in range(30):
+        time = start + timedelta(seconds=rng.randrange(3600))
+        ip = f"192.0.2.{rng.randint(10, 40)}"
+        firewall.append((time, _firewall(time, ip, rng.choice((22, 80, 443, 3389)))))
 
     # Ataque 1: muchos intentos contra una cuenta, y al final entra.
     for attempt in range(12):
@@ -59,14 +73,23 @@ def generate(start: datetime, seed: int = 7) -> tuple[list[str], list[str]]:
         time = start + timedelta(minutes=40, seconds=index * 4)
         web.append((time, _web(time, SQLI_IP, f"/producto?id={quote(payload)}", 500)))
 
-    return [line for _, line in sorted(ssh)], [line for _, line in sorted(web)]
+    # Ataque 4: escaneo de puertos.
+    for index, port in enumerate(_SCANNED_PORTS):
+        time = start + timedelta(minutes=5, seconds=index)
+        firewall.append((time, _firewall(time, SCAN_IP, port)))
+
+    sources = {"ssh": ssh, "web": web, "cortafuegos": firewall}
+    return {
+        f"{name}_simulado.log": [line for _, line in sorted(entries)]
+        for name, entries in sources.items()
+    }
 
 
 def write_logs(directory: Path, start: datetime, seed: int = 7) -> list[Path]:
     """Escribe los registros simulados y devuelve sus rutas."""
     directory.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name, lines in zip(("ssh_simulado.log", "web_simulado.log"), generate(start, seed)):
+    for name, lines in generate(start, seed).items():
         path = directory / name
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         paths.append(path)

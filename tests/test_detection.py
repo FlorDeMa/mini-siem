@@ -4,6 +4,7 @@ from urllib.parse import quote
 
 from mini_siem.detection.brute_force import BruteForceRule
 from mini_siem.detection.engine import analyze
+from mini_siem.detection.port_scan import PortScanRule
 from mini_siem.detection.sql_injection import SqlInjectionRule
 from mini_siem.domain.models import Event, EventType
 
@@ -46,6 +47,33 @@ class BruteForceTest(unittest.TestCase):
     def test_second_burst_alerts_again(self):
         events = [login(i) for i in range(6)] + [login(1000 + i) for i in range(6)]
         self.assertEqual(names(events), ["fuerza_bruta", "fuerza_bruta"])
+
+
+class PortScanTest(unittest.TestCase):
+    def count(self, attempts):
+        events = [
+            Event(START + timedelta(seconds=second), EventType.CONNECTION_BLOCKED, ip, port=port)
+            for second, port, ip in attempts
+        ]
+        return len(analyze(events, [PortScanRule()]))
+
+    def test_scan_alerts_once(self):
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(50)]), 1)
+
+    def test_threshold(self):
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(9)]), 0)
+        self.assertEqual(self.count([(i, i + 1, IP) for i in range(10)]), 1)
+
+    def test_same_port_many_times_is_not_a_scan(self):
+        self.assertEqual(self.count([(i, 443, IP) for i in range(50)]), 0)
+
+    def test_slow_or_distributed_attempts_do_not_alert(self):
+        self.assertEqual(self.count([(i * 30, i + 1, IP) for i in range(50)]), 0)
+        self.assertEqual(self.count([(i, i + 1, f"192.0.2.{i}") for i in range(50)]), 0)
+
+    def test_second_scan_alerts_again(self):
+        attempts = [(i, i + 1, IP) for i in range(12)] + [(500 + i, i + 1, IP) for i in range(12)]
+        self.assertEqual(self.count(attempts), 2)
 
 
 class SqlInjectionTest(unittest.TestCase):

@@ -17,6 +17,6 @@ class SimulatorTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             result = read_files(write_logs(Path(directory), START))
         self.assertEqual(result.ignored_lines, 0)
-        self.assertEqual(len(result.events), 40 + 150 + 13 + 8 + 3)
+        self.assertEqual(len(result.events), 40 + 150 + 30 + 13 + 8 + 3 + 15)
         times = [event.timestamp for event in result.events]
         self.assertEqual(times, sorted(times))
