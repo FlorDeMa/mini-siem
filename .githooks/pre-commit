@@ -1,0 +1,22 @@
+#!/bin/sh
+# Bloquea commits directos a ramas protegidas y posibles secretos.
+branch=$(git symbolic-ref --short -q HEAD)
+case "$branch" in
+  main|develop)
+    echo "Bloqueado: no hagas commits directos en '$branch'. Crea una rama feature/..." >&2
+    exit 1 ;;
+esac
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -v '\.env\.example$' |
+   grep -Eq '(^|/)\.env(\.|$)|\.(pem|key|pfx)$'; then
+  echo "Bloqueado: hay un archivo de secretos preparado para el commit." >&2
+  exit 1
+fi
+
+patterns='AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+patterns="$patterns|(password|passwd|secret|token|api_?key)[[:space:]]*[=:][[:space:]]*[\"'][^\"']{8,}[\"']"
+# No se imprime la coincidencia para no mostrar el secreto en pantalla.
+if git diff --cached -U0 --diff-filter=ACMR | grep '^+' | grep -Eiq -e "$patterns"; then
+  echo "Bloqueado: el cambio parece contener una clave o contraseña." >&2
+  exit 1
+fi
